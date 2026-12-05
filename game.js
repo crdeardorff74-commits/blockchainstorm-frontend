@@ -14495,9 +14495,13 @@ if (startOverlay) {
             new ResizeObserver(() => {
                 if (row.clientWidth !== lastWidth) queueFit();
             }).observe(row);
-        } else {
-            window.addEventListener('resize', queueFit);
         }
+        // Always on window resize too: below 1100px the pill font is
+        // max(1.8vh, 12px) while the row stays 320px wide, so a resize or
+        // a breakpoint crossing changes the content without changing the
+        // row's width — the ResizeObserver alone never re-fit, and pills
+        // sized for one window overflowed in another (v4.50 bug).
+        window.addEventListener('resize', queueFit);
         if (typeof MutationObserver !== 'undefined') {
             new MutationObserver(queueFit).observe(row, {
                 childList: true, subtree: true, characterData: true
