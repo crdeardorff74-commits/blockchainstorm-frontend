@@ -15,7 +15,125 @@
 
 const GamepadController = (function() {
 
+// ============================================
+// LAYOUT NORMALIZATION
+// ============================================
+// Everything in this file (and the bindings screen in controls-config.js)
+// reads buttons by their Standard Gamepad index: A 0, B 1, X 2, Y 3, LB 4,
+// RB 5, LT 6, RT 7, Back 8, Start 9, L3 10, R3 11, D-pad up/down/left/right
+// 12-15, Guide 16; sticks as axes 0-3. That only holds when the browser
+// recognises the pad and reports mapping "standard". When it doesn't (mapping
+// ""), Chrome passes the device's raw HID order through instead, and two
+// things break at once:
+//   • the D-pad arrives as ONE "hat" axis, not four buttons, so it did nothing;
+//   • the other buttons sit at other indices, so they did the wrong things.
+//     On the Xbox pad below, LB/RB landed in the trigger slots, and the
+//     triggers (axes 3/4, resting at -1) read as the right stick, so pulling
+//     one rotated the piece instead of dropping it.
+// normalize() turns a raw pad into a standard-shaped snapshot, so nothing
+// downstream needs to know which kind it got.
+
+// Raw layouts we know, matched in order. `buttons` maps standard index -> raw
+// button index; `triggerAxes` maps standard trigger index -> raw axis
+// (-1 released .. 1 pulled); `axes` lists the raw axes for standard 0-3.
+const RAW_LAYOUTS = [
+    {
+        // Xbox Wireless Controller over Bluetooth, which Chrome on Windows
+        // reports as "Unknown Gamepad (Vendor: 045e Product: 0b13)". Recorded
+        // from the user's own pad on 2026-12-05: A 0, B 1, X 3, Y 4, LB 6,
+        // RB 7, View 10, Menu 11; LT/RT are axes 3/4; the D-pad is a hat on
+        // axis 9. NOT recorded, taken from the pad's HID button order instead:
+        // Xbox button 12, stick clicks 13/14, and axis 5 as the right stick's
+        // Y (it rests near 0 like a stick, where the triggers rest at -1).
+        // Keyed on Chrome's id format only: Firefox names pads differently
+        // and has its own mappings, so this table says nothing about it.
+        name: 'Xbox Wireless Controller',
+        matches: gp => /vendor:\s*045e/i.test(gp.id) && gp.buttons.length >= 15 && gp.axes.length >= 10,
+        buttons: { 0: 0, 1: 1, 2: 3, 3: 4, 4: 6, 5: 7, 8: 10, 9: 11, 10: 13, 11: 14, 16: 12 },
+        triggerAxes: { 6: 3, 7: 4 },
+        axes: [0, 1, 2, 5],
+        hatAxis: 9
+    }
+];
+
+// A hat reports its 8 directions as -1, -5/7, ... 1 (up, then clockwise) and
+// rests OUTSIDE [-1, 1]: 9/7 by the HID convention, a huge number on the
+// recorded Xbox pad. That out-of-range rest value is also how an unknown
+// pad's hat is found (findHatAxis).
+const HAT_LIMIT = 1.05;
+// A trigger axis counts as pressed past the midpoint, not at the first
+// twitch: some pads read a trigger axis as 0 (= half pulled) until it is
+// first touched, and that must not fire a hard drop.
+const TRIGGER_PRESSED = 0.6;
+const STANDARD_BUTTONS = 17;
+const RELEASED = Object.freeze({ pressed: false, value: 0 });
+const PRESSED = Object.freeze({ pressed: true, value: 1 });
+
+/** Hat value -> which of up/right/down/left it holds (diagonals hold two), or null at rest. */
+function hatDirections(v) {
+    if (typeof v !== 'number' || !(Math.abs(v) <= HAT_LIMIT)) return null;
+    const pos = ((Math.round((v + 1) * 3.5) % 8) + 8) % 8;  // 0 up, 1 up-right ... 7 up-left
+    return {
+        up: pos === 7 || pos <= 1,
+        right: pos >= 1 && pos <= 3,
+        down: pos >= 3 && pos <= 5,
+        left: pos >= 5
+    };
+}
+
+// Unknown non-standard pads: the first axis seen outside [-1, 1] is the hat.
+const hatAxisById = new Map();
+function findHatAxis(gp) {
+    if (hatAxisById.has(gp.id)) return hatAxisById.get(gp.id);
+    const i = Array.from(gp.axes).findIndex(v => Math.abs(v) > HAT_LIMIT);
+    if (i === -1) return null;  // not at rest right now; look again next poll
+    hatAxisById.set(gp.id, i);
+    return i;
+}
+
+/**
+ * A pad as the rest of the code expects it: standard button and axis order.
+ * A pad already reporting mapping "standard" is returned unchanged. Otherwise
+ * a snapshot { id, index, layout, buttons[17], axes[], raw }: a known layout
+ * is fully remapped; an unknown one keeps its button order (nothing better to
+ * go on) but still gets its hat turned into D-pad buttons.
+ */
+function normalize(gp) {
+    if (!gp) return null;
+    if (gp.mapping === 'standard') return gp;
+    const layout = RAW_LAYOUTS.find(l => l.matches(gp)) || null;
+    const rawButton = i => {
+        const b = gp.buttons[i];
+        return b ? { pressed: !!b.pressed, value: typeof b.value === 'number' ? b.value : (b.pressed ? 1 : 0) } : RELEASED;
+    };
+    const buttons = [];
+    for (let s = 0; s < STANDARD_BUTTONS; s++) {
+        if (!layout) {
+            buttons[s] = rawButton(s);
+        } else if (layout.triggerAxes && layout.triggerAxes[s] !== undefined) {
+            const v = gp.axes[layout.triggerAxes[s]];
+            const value = typeof v === 'number' ? Math.max(0, Math.min(1, (v + 1) / 2)) : 0;
+            buttons[s] = { pressed: value > TRIGGER_PRESSED, value };
+        } else {
+            buttons[s] = layout.buttons[s] !== undefined ? rawButton(layout.buttons[s]) : RELEASED;
+        }
+    }
+    const hatIndex = layout ? layout.hatAxis : findHatAxis(gp);
+    const hat = hatIndex === null || hatIndex === undefined ? null : hatDirections(gp.axes[hatIndex]);
+    if (hat) {
+        if (hat.up) buttons[12] = PRESSED;
+        if (hat.down) buttons[13] = PRESSED;
+        if (hat.left) buttons[14] = PRESSED;
+        if (hat.right) buttons[15] = PRESSED;
+    }
+    const axes = layout
+        ? layout.axes.map(i => (typeof gp.axes[i] === 'number' ? gp.axes[i] : 0))
+        : Array.from(gp.axes);
+    return { id: gp.id, index: gp.index, mapping: 'standard', layout: layout ? layout.name : null, buttons, axes, raw: gp };
+}
+
 const controller = {
+    normalize,
     enabled: false,
     connected: false,
     deadzone: 0.25,
@@ -110,8 +228,17 @@ const controller = {
             });
         }
         
-        // Show notification to player
-        this.showNotification('🎮 Controller Connected!', gamepad.id);
+        // Show notification to player. A recognised raw layout gets its real
+        // name: Chrome calls the Bluetooth Xbox pad "Unknown Gamepad", which
+        // reads as if the game doesn't understand it.
+        const pad = normalize(gamepad);
+        this.showNotification('🎮 Controller Connected!', (pad && pad.layout) || gamepad.id);
+
+        // A controller usually appears mid-game (Chrome only reveals one once
+        // a button on it is pressed), so a guide already on screen showing
+        // keyboard keys is redrawn for the pad. ControlHint lives in game.js,
+        // which loads after this file.
+        if (typeof ControlHint !== 'undefined') ControlHint.refresh();
     },
     
     onDisconnect(gamepad) {
@@ -136,6 +263,7 @@ const controller = {
         
         // Update controls display to show keyboard controls
         this.updateControlsDisplay();
+        if (typeof ControlHint !== 'undefined') ControlHint.refresh();
     },
     
     /** @type {number|null} ID for the gamepad polling interval */
@@ -171,16 +299,36 @@ const controller = {
             this.pollingIntervalId = null;
         }
     },
-    
+
+    /**
+     * The pad to read, normalized (see normalize). A pad the browser maps as
+     * "standard" wins over one it doesn't; otherwise the first connected one.
+     * Not simply slot 0: that slot is null once its pad disconnects while
+     * another stays plugged in.
+     */
+    getPad() {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : null;
+        if (!pads) return null;
+        let first = null;
+        for (const gp of Array.from(pads)) {
+            if (!gp || gp.connected === false) continue;
+            if (gp.mapping === 'standard') return gp;
+            if (!first) first = gp;
+        }
+        return normalize(first);
+    },
+
+    /** The underlying browser Gamepad of getPad(), for the vibration API. */
+    getRawPad() {
+        const pad = this.getPad();
+        return pad ? (pad.raw || pad) : null;
+    },
+
     update() {
         if (!this.enabled || !this.connected) return;
-        
+
         try {
-            const gamepads = navigator.getGamepads();
-            if (!gamepads) return;
-            
-            // Use first connected controller
-            const gp = gamepads[0];
+            const gp = this.getPad();
             if (!gp) return;
             
             // Handle menu navigation (intro, mode menu, modals, game over, etc.)
@@ -422,10 +570,7 @@ const controller = {
         if (!this.enabled || !this.connected) return false;
         
         try {
-            const gamepads = navigator.getGamepads();
-            if (!gamepads) return false;
-            
-            const gp = gamepads[0];
+            const gp = this.getPad();
             if (!gp) return false;
             
             // Check face buttons (A, B, X, Y) and Start
@@ -713,12 +858,9 @@ const controller = {
         if (!this.vibrationEnabled || !this.vibrationSupported || !this.connected) return;
         
         try {
-            const gamepads = navigator.getGamepads();
-            if (!gamepads) return;
-            
-            const gp = gamepads[0];
+            const gp = this.getRawPad();
             if (!gp) return;
-            
+
             if (gp.vibrationActuator) {
                 gp.vibrationActuator.playEffect('dual-rumble', {
                     startDelay: 0,
@@ -921,9 +1063,9 @@ const controller = {
         
         // Send a zero-intensity pulse to stop hardware vibration
         try {
-            const gamepads = navigator.getGamepads();
-            if (gamepads && gamepads[0] && gamepads[0].vibrationActuator) {
-                gamepads[0].vibrationActuator.playEffect('dual-rumble', {
+            const gp = this.getRawPad();
+            if (gp && gp.vibrationActuator) {
+                gp.vibrationActuator.playEffect('dual-rumble', {
                     startDelay: 0,
                     duration: 1,
                     weakMagnitude: 0,

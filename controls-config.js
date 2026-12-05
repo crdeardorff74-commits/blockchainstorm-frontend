@@ -439,9 +439,14 @@ const ControlsConfig = (() => {
                 const gamepads = navigator.getGamepads();
                 if (!gamepads) return;
                 
-                for (const gp of gamepads) {
-                    if (!gp) continue;
-                    
+                for (const rawPad of gamepads) {
+                    if (!rawPad) continue;
+                    // Capture in STANDARD button numbers, the ones gameplay
+                    // reads: a pad Chrome doesn't map (the Bluetooth Xbox pad)
+                    // reports X as raw 3, which gameplay would read as Y.
+                    const gp = typeof GamepadController !== 'undefined'
+                        ? GamepadController.normalize(rawPad) : rawPad;
+
                     for (let i = 0; i < gp.buttons.length; i++) {
                         if (gp.buttons[i].pressed) {
                             // Ignore Start button (9) - always pause

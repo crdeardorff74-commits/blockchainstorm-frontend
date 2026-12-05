@@ -264,7 +264,33 @@ const ControlHint = (() => {
         return ControlsConfig.formatKeyName(keys[0]);
     }
 
+    // Same, for the gamepad bindings (standard button numbers, see gamepad.js).
+    function padFor(action) {
+        if (typeof ControlsConfig === 'undefined' || !ControlsConfig.gamepad) return '';
+        const buttons = ControlsConfig.gamepad[action];
+        if (!buttons || !buttons.length) return '';
+        return ControlsConfig.formatGamepadButton(buttons[0]);
+    }
+
     function rowsHtml() {
+        // A connected controller gets the controller guide — ahead of touch,
+        // since a tablet with a pad paired is being played with the pad. Only
+        // the KEY column changes; the labels are the same i18n strings.
+        if (typeof GamepadController !== 'undefined' && GamepadController.connected) {
+            const lr = (typeof ControlsConfig !== 'undefined' && ControlsConfig.gamepad) || {};
+            const dpadMove = lr.moveLeft && lr.moveRight && lr.moveLeft[0] === 14 && lr.moveRight[0] === 15;
+            const moveKeys = dpadMove ? 'D-Pad'
+                : [padFor('moveLeft'), padFor('moveRight')].filter(Boolean).join(' ');
+            return [
+                [moveKeys,             'controls.move'],
+                [padFor('rotateCW'),   'controls.rotateCW'],
+                [padFor('softDrop'),   'controls.softDrop'],
+                [padFor('hardDrop'),   'controls.hardDrop']
+            ].filter(pair => pair[0]).map(pair =>
+                `<div class="control-hint-row"><span class="control-hint-key">${esc(pair[0])}</span>`
+                + `<span class="control-hint-label">${esc(I18n.t(pair[1]))}</span></div>`
+            ).join('');
+        }
         // Touch devices get the gesture guide. These three strings carry their
         // own <strong> markup and emoji and are inserted as HTML on purpose —
         // same as the How-to-Play section that already uses them.
@@ -316,6 +342,18 @@ const ControlHint = (() => {
         else timer = setTimeout(dismiss, MIN_VISIBLE_MS - shownFor);
     }
 
+    /**
+     * Redraw a guide that is on screen, for the input device in use now.
+     * Called when a controller connects or disconnects: Chrome only reveals a
+     * pad once a button on it is pressed, which is usually after the game —
+     * and this guide — started with the keyboard version showing.
+     */
+    function refresh() {
+        if (!active || !el) return;
+        const rows = rowsHtml();
+        if (rows) el.innerHTML = rows;
+    }
+
     function dismiss() {
         if (!active) return;
         active = false;
@@ -330,7 +368,7 @@ const ControlHint = (() => {
         }, 400);
     }
 
-    return { onGameStart, onControlUsed, dismiss };
+    return { onGameStart, onControlUsed, dismiss, refresh };
 })();
 
 // ============================================
