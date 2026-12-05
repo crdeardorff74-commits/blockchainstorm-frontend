@@ -1447,6 +1447,11 @@
             font-size: calc(var(--toggle-font, 14px) * var(--toggle-fit, 1));
             padding: 8px 0.6em;
             gap: 0.55em;
+            /* Colours only. The base pill's `transition: all` also animated
+               font-size, so fitIntroToggles measured the OLD (mid-transition)
+               size after each step, never saw the row fit, and ran all the
+               way down to its 0.6 floor (v4.49 bug). */
+            transition: background 0.15s, border-color 0.15s;
         }
         .intro-toggles-row .intro-toggle-label {
             font-size: 1em;
@@ -1465,6 +1470,7 @@
             width: 0.857em;
             left: 0.143em;
             bottom: 0.143em;
+            transition: transform 0.2s ease, background-color 0.2s ease;
         }
         .intro-toggles-row .intro-toggle input:checked + .toggle-slider:before {
             transform: translateX(0.857em);
