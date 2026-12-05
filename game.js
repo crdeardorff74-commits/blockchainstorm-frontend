@@ -14459,6 +14459,53 @@ if (startOverlay) {
             if (togglesRow) togglesRow.classList.add('intro-toggles-two-up');
         }
     })();
+
+    // Shrink the Music / SFX / Full Screen pills to fit their row. CSS
+    // sizes everything in a pill off --toggle-fit (1 = full size); this
+    // steps it down until the pills' content fits the row's width, so a
+    // narrow window or a long translation scales the row evenly rather
+    // than cropping the last pill. Re-fits when the row's width changes
+    // (window resize, the intro screen becoming visible) and when the
+    // labels' text changes (language switch).
+    (function fitIntroToggles() {
+        const row = document.querySelector('.intro-toggles-row');
+        if (!row) return;
+        const MIN_FIT = 0.6;
+        const STEP = 0.05;
+        let lastWidth = -1;
+        let queued = false;
+        const fit = () => {
+            queued = false;
+            const width = row.clientWidth;
+            if (width === 0) return; // hidden: the ResizeObserver re-runs this once shown
+            lastWidth = width;
+            let scale = 1;
+            row.style.setProperty('--toggle-fit', '1');
+            while (row.scrollWidth > width + 0.5 && scale > MIN_FIT) {
+                scale = Math.max(MIN_FIT, scale - STEP);
+                row.style.setProperty('--toggle-fit', scale.toFixed(2));
+            }
+        };
+        const queueFit = () => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(fit);
+        };
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => {
+                if (row.clientWidth !== lastWidth) queueFit();
+            }).observe(row);
+        } else {
+            window.addEventListener('resize', queueFit);
+        }
+        if (typeof MutationObserver !== 'undefined') {
+            new MutationObserver(queueFit).observe(row, {
+                childList: true, subtree: true, characterData: true
+            });
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
+        queueFit();
+    })();
     
     // Sync intro music toggle with settings music select on load, and
     // persist the player's choice across sessions — historically the

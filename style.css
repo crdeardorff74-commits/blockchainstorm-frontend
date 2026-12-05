@@ -1430,30 +1430,44 @@
         }
         /* Each toggle hugs its content — no dead space between label and
            switch; the row's leftover width sits BETWEEN the pills instead */
+        /* Everything inside a pill (label, switch, side padding, gap) is
+           sized in em off one font size: --toggle-font (per breakpoint)
+           times --toggle-fit, which game.js (fitIntroToggles) lowers in
+           steps until the whole row fits its width. So a narrow window or
+           a long translation ("Pantalla Completa") shrinks the pills
+           evenly instead of cropping them. min-width: max-content stops
+           the flexbox squeezing a pill below its content — that squeeze,
+           clipped by the pill's overflow:hidden, was what ate the right
+           padding and cut off the last switch. */
         .intro-toggles-row .intro-toggle {
-            flex: 0 1 auto;
+            flex: 0 0 auto;
+            min-width: max-content;
             width: auto;
             margin-top: 0;
-            padding: 8px 8px;
-            gap: 8px;
+            font-size: calc(var(--toggle-font, 14px) * var(--toggle-fit, 1));
+            padding: 8px 0.6em;
+            gap: 0.55em;
         }
-        /* Compact switches for the three-up row (base is 36x20 with a
-           14px knob travelling 16px; this is 28x16 / 12px knob / 12px
-           travel, same inset proportions). The base .toggle-switch also
-           carries a 12px right margin — dead space here. */
+        .intro-toggles-row .intro-toggle-label {
+            font-size: 1em;
+        }
+        /* Compact switches for the three-up row: 2em x 1.143em with a
+           0.857em knob travelling 0.857em (28x16 / 12px / 12px at 14px).
+           The base .toggle-switch also carries a 12px right margin — dead
+           space here. */
         .intro-toggles-row .intro-toggle .toggle-switch {
-            width: 28px;
-            height: 16px;
+            width: 2em;
+            height: 1.143em;
             margin-right: 0;
         }
         .intro-toggles-row .intro-toggle .toggle-slider:before {
-            height: 12px;
-            width: 12px;
-            left: 2px;
-            bottom: 2px;
+            height: 0.857em;
+            width: 0.857em;
+            left: 0.143em;
+            bottom: 0.143em;
         }
         .intro-toggles-row .intro-toggle input:checked + .toggle-slider:before {
-            transform: translateX(12px);
+            transform: translateX(0.857em);
         }
         .login-btn {
             position: absolute;
@@ -3448,10 +3462,11 @@
             }
             .intro-toggles-row {
                 width: min(320px, 85vw);
+                --toggle-font: max(1.8vh, 12px);
             }
             .intro-toggles-row .intro-toggle {
                 width: auto;
-                padding: 1.5vh 2vw;
+                padding: 1.5vh 0.6em;
             }
             .intro-toggle-label {
                 font-size: max(1.8vh, 12px);
@@ -3676,7 +3691,7 @@
             }
             .intro-toggles-row .intro-toggle {
                 width: auto;
-                padding: 1vh 1.5vw;
+                padding: 1vh 0.6em;
             }
             .start-game-btn {
                 margin-top: max(3vh, 16px);
@@ -4533,6 +4548,9 @@
             max-width: 30vh;
             margin-left: auto;
             margin-right: auto;
+            /* Even out the lines so a short last word ("charity.") never
+               dangles alone on its own line */
+            text-wrap: balance;
         }
         .share-donate a {
             color: #FFD700;
