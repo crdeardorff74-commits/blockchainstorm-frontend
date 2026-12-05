@@ -40,7 +40,9 @@ const AppConfig = {
 // ⚠ The same ID is hardcoded in circuitousness-front-end/config.js and
 // official-intelligence-web/js/ads.js (separate deploys, no shared config).
 const GOOGLE_ADS_ID = 'AW-17791773957';
-const GOOGLE_ADS_PLAY_LABEL = '';
+// Label of the "TANTЯO 60s Play" action (created 2026-12-05, read from its
+// event snippet's send_to).
+const GOOGLE_ADS_PLAY_LABEL = 'BLTcCMjg-cUdEIXa46NC';
 
 // True on any CrazyGames origin — the published-game host
 // (games.crazygames.com) or the per-game dev-portal preview subdomains
