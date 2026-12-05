@@ -59,6 +59,21 @@ const Analytics = (() => {
     const HEARTBEAT_TICK_MS = 15000;
     const SYNC_STEPS_MS = [15000, 30000, 60000, 120000];  // last step repeats
 
+    // ── Google Ads conversion: 60 seconds of play (2026-12-05) ──
+    // The user's choice of what a paid click has to produce. Measured on the
+    // play clock below, so it is the same honest number the admin reports:
+    // human games only (every call site that starts a game here is
+    // !aiModeEnabled gated, so AI demos and replays never accrue it),
+    // unpaused, tab visible, summed across all games in this page load. Sent
+    // at most once per load; ads.js dedupes too and does nothing unless the
+    // tag is active and GOOGLE_ADS_PLAY_LABEL is set.
+    //
+    // Checked on every piece lock (every few seconds while playing) and on
+    // the heartbeat, pause, game over and tab-hide, so it fires within a
+    // piece or two of crossing the minute.
+    const PLAY_CONVERSION_MS = 60000;
+    let playConversionSent = false;
+
     // ── State ────────────────────────────────────────────────────────────
     let enabled = true;
     let visitId = null;
@@ -270,6 +285,13 @@ const Analytics = (() => {
         };
     }
 
+    function checkPlayConversion() {
+        if (!enabled || playConversionSent) return;
+        if (playClock.ms() < PLAY_CONVERSION_MS) return;
+        playConversionSent = true;
+        if (typeof Ads !== 'undefined' && Ads.conversion) Ads.conversion('play60');
+    }
+
     function syncSession(final) {
         if (!enabled) return;
         const entry = enqueue('session', sessionBody());
@@ -390,6 +412,7 @@ const Analytics = (() => {
             current.stats.lines = stats.lines || 0;
             current.stats.level = stats.level || 1;
         }
+        checkPlayConversion();
     }
 
     /**
@@ -438,6 +461,7 @@ const Analytics = (() => {
         if (!enabled || !current) return;
         current.clock.stop();
         playClock.stop();
+        checkPlayConversion();
     }
 
     function gameResumed() {
@@ -457,6 +481,7 @@ const Analytics = (() => {
         }
         current.clock.stop();
         playClock.stop();
+        checkPlayConversion();
         syncGame('game_over', false);
         current = null;
         syncSession(false);
@@ -470,6 +495,7 @@ const Analytics = (() => {
         if (current) {
             current.clock.stop();
             playClock.stop();
+            checkPlayConversion();
             // Provisional: if they come back and finish, game_over overwrites
             // this. If they never come back, `abandoned` plus the duration
             // already on the row is exactly the stuck-vs-bored signal.
@@ -491,6 +517,7 @@ const Analytics = (() => {
         if (!enabled || heartbeatTimer || typeof setInterval !== 'function') return;
         heartbeatTimer = setInterval(() => {
             if (!current || isHidden()) return;
+            checkPlayConversion();
             // Escalating gap, so an idle-but-visible tab never re-POSTs
             // unchanged state and a long session doesn't chatter.
             const need = SYNC_STEPS_MS[Math.min(syncStep, SYNC_STEPS_MS.length - 1)];
@@ -547,6 +574,7 @@ const Analytics = (() => {
             visibleMs: visibleClock.ms(),
             playMs: playClock.ms(),
             firstStartMs: firstStartMs,
+            playConversionSent: playConversionSent,
             flags: Object.keys(flags),
             controls: Object.keys(controls),
             queueLength: queue.length,

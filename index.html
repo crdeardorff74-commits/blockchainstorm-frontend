@@ -1460,8 +1460,13 @@
         </div>
     </div>
 	
-	<script>var PAGE_VERSION = '4.45';</script>
+	<script>var PAGE_VERSION = '4.46';</script>
 	<script src="config.js"></script>
+	<!-- ads.js (Google Ads conversion tag, gated; inert unless every gate
+	     passes) must come before campaign.js, which holds its URL strip
+	     until gtag.js has read the click id. See both files' headers. -->
+	<script src="ads.js"></script>
+	<script src="campaign.js"></script>
 	<script src="analytics.js"></script>
 	<script src="cg-sdk.js"></script>
 	<script src="i18n.js"></script>

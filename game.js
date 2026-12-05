@@ -14257,7 +14257,10 @@ if (startOverlay) {
                     // Links this visit back to its page load, closing the
                     // load → interacted → started funnel. Order-independent:
                     // whichever request lands first creates the row.
-                    clientLoadId: (typeof Analytics !== 'undefined') ? Analytics.getLoadId() : null
+                    clientLoadId: (typeof Analytics !== 'undefined') ? Analytics.getLoadId() : null,
+                    // Paid-campaign attribution from the landing URL (all
+                    // null for organic traffic). See campaign.js.
+                    ...((typeof Campaign !== 'undefined') ? Campaign.fields() : {})
                 })
             });
             if (res.ok) {
@@ -14298,7 +14301,10 @@ if (startOverlay) {
                 language: (typeof I18n !== 'undefined' ? I18n.getBrowserLanguage() : navigator.language) || null,
                 deviceType: DeviceDetection.isMobile ? 'phone' : DeviceDetection.isTablet ? 'tablet' : 'desktop',
                 os: detectOS(),
-                sessionId: _sessionId
+                sessionId: _sessionId,
+                // The load needs the campaign as much as the visit does: a
+                // paid click that leaves without interacting exists only here.
+                ...((typeof Campaign !== 'undefined') ? Campaign.fields() : {})
             });
         }
     }

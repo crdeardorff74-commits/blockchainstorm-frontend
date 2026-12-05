@@ -1,6 +1,6 @@
 // TANTЯO Service Worker
 // Bump APP_VERSION on each deploy to bust caches and notify users
-const APP_VERSION = '4.45';
+const APP_VERSION = '4.46';
 const CACHE_NAME = `tantro-v${APP_VERSION}`;
 
 // Core files to cache for offline play
@@ -11,8 +11,10 @@ const CORE_ASSETS = [
     '/game.js',
     '/ai-player.js',
     '/ai-worker.js',
+    '/ads.js',
     '/analytics.js',
     '/audio.js',
+    '/campaign.js',
     '/color-palettes.js',
     '/controls-config.js',
     '/game-recorder.js',
@@ -113,6 +115,13 @@ self.addEventListener('fetch', (event) => {
     if (url.hostname.includes('onrender.com') ||
         url.hostname.includes('github.com') ||
         url.pathname.startsWith('/api/')) {
+        return;
+    }
+
+    // Google's tag and conversion hosts (ads.js, 2026-12-05): network only.
+    // The cache-first branch below would otherwise store gtag.js and every
+    // conversion ping, and could answer a later gtag.js request from cache.
+    if (/(^|\.)(googletagmanager|google|googleadservices|doubleclick|googlesyndication)\.[a-z.]+$/i.test(url.hostname)) {
         return;
     }
 

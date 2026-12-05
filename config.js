@@ -19,6 +19,29 @@ const AppConfig = {
     MUSIC_HOST: 'https://music.official-intelligence.art'
 };
 
+// ── Google Ads conversion tag (added 2026-12-05, ported from Circuitousness) ──
+// Read by ads.js. The two values come from DIFFERENT screens in Google Ads:
+// the ID is on the tag-install screen (one account, so it is the same ID
+// Circuitousness uses); the LABEL is on the conversion ACTION: Goals →
+// Conversions → Summary → the TANTЯO action → Tag setup → "Use Google Tag
+// Manager", which prints "Conversion label" as a named field. (We don't use
+// Tag Manager; that tab is just the one that shows the label as a value.)
+//
+// The conversion is 60 SECONDS OF PLAY in one page load (user call,
+// 2026-12-05): human games only, unpaused, tab visible; see
+// PLAY_CONVERSION_MS in analytics.js.
+//
+// ⚠ With GOOGLE_ADS_PLAY_LABEL empty the tag still loads (that is what
+// clears Google's "missing a Google tag" diagnostic) but NO conversion is
+// sent, so a Maximize-conversions campaign has nothing to learn from.
+// ⚠ Both are opaque strings and a wrong character fails SILENTLY: the event
+// sends, Google matches nothing, and the campaign looks like an ad that
+// doesn't work. Copy and paste them; never retype.
+// ⚠ The same ID is hardcoded in circuitousness-front-end/config.js and
+// official-intelligence-web/js/ads.js (separate deploys, no shared config).
+const GOOGLE_ADS_ID = 'AW-17791773957';
+const GOOGLE_ADS_PLAY_LABEL = '';
+
 // True on any CrazyGames origin — the published-game host
 // (games.crazygames.com) or the per-game dev-portal preview subdomains
 // (e.g. tantro.game-files.crazygames.com). Per CrazyGames QA requirements,
