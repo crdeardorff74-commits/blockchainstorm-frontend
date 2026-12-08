@@ -14298,7 +14298,10 @@ if (startOverlay) {
                     clientLoadId: (typeof Analytics !== 'undefined') ? Analytics.getLoadId() : null,
                     // Paid-campaign attribution from the landing URL (all
                     // null for organic traffic). See campaign.js.
-                    ...((typeof Campaign !== 'undefined') ? Campaign.fields() : {})
+                    ...((typeof Campaign !== 'undefined') ? Campaign.fields() : {}),
+                    // Owner-invited audience (?aud=fam etc.; null = general).
+                    // See audience.js.
+                    audience: (typeof Audience !== 'undefined' && Audience.get()) || null
                 })
             });
             if (res.ok) {
@@ -14342,7 +14345,8 @@ if (startOverlay) {
                 sessionId: _sessionId,
                 // The load needs the campaign as much as the visit does: a
                 // paid click that leaves without interacting exists only here.
-                ...((typeof Campaign !== 'undefined') ? Campaign.fields() : {})
+                ...((typeof Campaign !== 'undefined') ? Campaign.fields() : {}),
+                audience: (typeof Audience !== 'undefined' && Audience.get()) || null
             });
         }
     }

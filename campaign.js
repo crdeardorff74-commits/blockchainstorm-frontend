@@ -70,8 +70,13 @@ const Campaign = (() => {
 
         function strip() {
             try {
-                CAMPAIGN_PARAMS.concat(CLICK_ID_PARAMS).forEach(function (k) { params.delete(k); });
-                const q = params.toString();
+                // Rebuilt from the LIVE URL at strip time, not the snapshot
+                // above: the strip is deferred, and other modules (audience.js)
+                // remove their own params meanwhile; a stale snapshot would
+                // write those back into the address bar.
+                const live = new URLSearchParams(location.search || '');
+                CAMPAIGN_PARAMS.concat(CLICK_ID_PARAMS).forEach(function (k) { live.delete(k); });
+                const q = live.toString();
                 history.replaceState(history.state, '',
                     location.pathname + (q ? '?' + q : '') + (location.hash || ''));
             } catch (e) { /* no replaceState (file://, sandbox): capture still stands */ }
