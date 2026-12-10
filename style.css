@@ -4785,17 +4785,25 @@
 html.is-crazygames .soundtrack-link.cg-only { display: flex !important; }
 
 /* The sung lyric line in the now-playing box (lyrics-line.js, 2026-12-10).
-   Only there while the song has timed lyrics; two lines tall so the box
-   doesn't resize as lines come and go. #songInfo sets font-size and
-   line-height 0 on itself, so the row sets its own. */
-#songLyrics { display: none; }
-#songInfo.has-lyrics #songLyrics:not([hidden]) {
+   Collapsed (no space at all) for songs without timed lyrics and until a
+   song's first line is sung (.has-lyrics). From then on the box is two
+   lines tall, with the line centred in it between the title and the
+   controls, so the panel doesn't resize as lines come and go. #songInfo
+   sets font-size and line-height 0 on itself, so the row sets its own. */
+#songLyricsBox { display: none; }
+#songInfo.has-lyrics #songLyricsBox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(max(1.4vh, 7px) * 2.6);
+    /* Same gap above as the controls row's own 0.4vh margin below. */
+    margin-top: 0.4vh;
+}
+#songLyrics {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    min-height: 2.6em;
-    margin-top: 0.3vh;
     color: rgba(224, 224, 224, 0.55);
     font-size: max(1.4vh, 7px);
     line-height: 1.3;

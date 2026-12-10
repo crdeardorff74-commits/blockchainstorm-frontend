@@ -1343,7 +1343,7 @@ function createSongInfoElement() {
     songInfoElement.innerHTML = `
         <div id="songLabel" style="color: #888; font-size: max(1.2vh, 7px); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.05vh;">♪ NOW PLAYING ♪</div>
         <div id="songName" style="color: #e0e0e0; font-size: max(1.5vh, 7px); word-wrap: break-word; line-height: 1.3;"></div>
-        <div id="songLyrics"></div>
+        <div id="songLyricsBox"><div id="songLyrics"></div></div>
         <div style="display: flex; justify-content: center; align-items: center; gap: 0.8vh; font-size: 0; line-height: 0; margin-top: 0.4vh;">
             <button id="songPrevBtn" style="background: #2a2a3a; border: 1px solid rgba(255,255,255,0.1); color: #666; padding: 0.3vh 0.8vh; border-radius: 0.4vh; cursor: default; font-size: 1.2vh; opacity: 0.5; line-height: 1;" title="Previous song (SHIFT+←)" disabled>⏮&#xFE0E;</button>
             <button id="songPauseBtn" style="background: #2a2a3a; border: 1px solid rgba(255,255,255,0.1); color: #aaa; padding: 0.3vh 0.8vh; border-radius: 0.4vh; cursor: pointer; font-size: 1.2vh; line-height: 1;" title="Pause/Resume music">⏸&#xFE0E;</button>
@@ -1355,8 +1355,8 @@ function createSongInfoElement() {
     sidePanel.appendChild(songInfoElement);
 
     // The line being sung (lyrics-line.js), for gameplay songs with timed
-    // lyrics while Settings > Show lyrics is on. The row only takes space
-    // while the song has lyrics (.has-lyrics, see style.css).
+    // lyrics while Settings > Show lyrics is on. The row takes no space
+    // until the song's first line is sung (.has-lyrics, see style.css).
     if (typeof LyricsLine !== 'undefined') {
         const box = songInfoElement;
         LyricsLine.attach(document.getElementById('songLyrics'), {
