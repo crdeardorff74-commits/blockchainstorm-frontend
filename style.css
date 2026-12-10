@@ -4796,8 +4796,10 @@ html.is-crazygames .soundtrack-link.cg-only { display: flex !important; }
     align-items: center;
     justify-content: center;
     min-height: calc(max(1.4vh, 7px) * 2.6);
-    /* Same gap above as the controls row's own 0.4vh margin below. */
-    margin-top: 0.4vh;
+    /* No gap above: the title's line box already leaves space under its
+       letters, and the controls row's 0.4vh margin below meets the buttons'
+       hard edge, so equal margins put the line visibly low (Ryan, 2026-12-10). */
+    margin-top: 0;
 }
 #songLyrics {
     display: -webkit-box;
