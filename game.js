@@ -1355,6 +1355,14 @@ function createSongInfoElement() {
     // Append directly to side panel (not inside bottom wrapper to avoid flex stretching)
     sidePanel.appendChild(songInfoElement);
 
+    // A mouse/touch press doesn't focus these buttons (Ryan, 2026-12-10: ⏭
+    // kept a focus outline after a click). Left focused they'd also keep
+    // Space/Enter from the game: the next key would press them again.
+    // Tab still reaches them from the keyboard.
+    songInfoElement.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button')) e.preventDefault();
+    });
+
     // × in the corner: music off, the same as Settings > Music > None (the
     // select's change handler stops the music and persists the choice).
     const closeBtn = document.getElementById('songCloseBtn');
