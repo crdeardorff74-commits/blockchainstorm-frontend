@@ -1341,6 +1341,7 @@ function createSongInfoElement() {
     `;
     
     songInfoElement.innerHTML = `
+        <button id="songCloseBtn" type="button" aria-label="Turn music off">×</button>
         <div id="songLabel" style="color: #888; font-size: max(1.2vh, 7px); line-height: 1.3; text-transform: uppercase; letter-spacing: 0.05vh;">♪ NOW PLAYING ♪</div>
         <div id="songName" style="color: #e0e0e0; font-size: max(1.5vh, 7px); word-wrap: break-word; line-height: 1.3;"></div>
         <div id="songLyricsBox"><div id="songLyrics"></div></div>
@@ -1353,6 +1354,15 @@ function createSongInfoElement() {
     
     // Append directly to side panel (not inside bottom wrapper to avoid flex stretching)
     sidePanel.appendChild(songInfoElement);
+
+    // × in the corner: music off, the same as Settings > Music > None (the
+    // select's change handler stops the music and persists the choice).
+    const closeBtn = document.getElementById('songCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', () => {
+        if (!musicSelect || musicSelect.value === 'none') return;
+        musicSelect.value = 'none';
+        musicSelect.dispatchEvent(new Event('change'));
+    });
 
     // The line being sung (lyrics-line.js), for gameplay songs with timed
     // lyrics while Settings > Show lyrics is on. The row takes no space
@@ -1758,6 +1768,11 @@ function updateSongInfoDisplay(songInfo) {
 
     if (songNameEl) {
         songNameEl.textContent = songInfo.name;
+    }
+    const closeBtn = document.getElementById('songCloseBtn');
+    if (closeBtn && typeof I18n !== 'undefined') {
+        closeBtn.title = I18n.t('nowPlaying.musicOff');
+        closeBtn.setAttribute('aria-label', closeBtn.title);
     }
 
     // Update browser tab title with current song

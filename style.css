@@ -4813,10 +4813,28 @@ html.is-crazygames .soundtrack-link.cg-only { display: flex !important; }
     transition: opacity 0.25s ease;
 }
 #songLyrics.ll-on { opacity: 1 !important; }
-#songLyrics span { transition: color 0.6s ease, text-shadow 0.6s ease; }
+#songLyrics span { transition: color 0.9s ease, text-shadow 0.9s ease; }   /* lit word fades to white */
 #songLyrics span.ll-sung { color: #e0e0e0; }
 #songLyrics span.ll-now {
     color: #7ff3ff;
     text-shadow: 0 0 0.4em rgba(127, 243, 255, 0.6);
     transition: color 0.08s ease, text-shadow 0.08s ease;
 }
+
+/* Subtle x in the now-playing box's top-right corner: music off
+   (Settings > Music > None). #songInfo is positioned for it. */
+#songInfo { position: relative; }
+#songInfo #songCloseBtn {
+    position: absolute;
+    top: 0.2vh;
+    right: 0.4vh;
+    padding: 0 0.3vh;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.28);
+    font-size: max(1.6vh, 9px);
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+#songInfo #songCloseBtn:hover, #songInfo #songCloseBtn:focus-visible { color: rgba(255, 255, 255, 0.85); }
