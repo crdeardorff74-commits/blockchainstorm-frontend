@@ -4783,3 +4783,32 @@
 .soundtrack-link .digeratist-icon.song-icon { width: 1.6em; height: 1.6em; border-radius: 0.35em; }
 /* On CrazyGames the Suno link stands in; .cg-only's 'revert' would make it inline. */
 html.is-crazygames .soundtrack-link.cg-only { display: flex !important; }
+
+/* The sung lyric line in the now-playing box (lyrics-line.js, 2026-12-10).
+   Only there while the song has timed lyrics; two lines tall so the box
+   doesn't resize as lines come and go. #songInfo sets font-size and
+   line-height 0 on itself, so the row sets its own. */
+#songLyrics { display: none; }
+#songInfo.has-lyrics #songLyrics:not([hidden]) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.6em;
+    margin-top: 0.3vh;
+    color: rgba(224, 224, 224, 0.55);
+    font-size: max(1.4vh, 7px);
+    line-height: 1.3;
+    font-style: italic;
+    word-wrap: break-word;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+#songLyrics.ll-on { opacity: 1 !important; }
+#songLyrics span { transition: color 0.6s ease, text-shadow 0.6s ease; }
+#songLyrics span.ll-sung { color: #e0e0e0; }
+#songLyrics span.ll-now {
+    color: #7ff3ff;
+    text-shadow: 0 0 0.4em rgba(127, 243, 255, 0.6);
+    transition: color 0.08s ease, text-shadow 0.08s ease;
+}

@@ -1,6 +1,6 @@
 // TANTЯO Service Worker
 // Bump APP_VERSION on each deploy to bust caches and notify users
-const APP_VERSION = '4.54';
+const APP_VERSION = '4.55';
 const CACHE_NAME = `tantro-v${APP_VERSION}`;
 
 // Core files to cache for offline play
@@ -15,6 +15,7 @@ const CORE_ASSETS = [
     '/analytics.js',
     '/audience.js',
     '/audio.js',
+    '/lyrics-line.js',
     '/campaign.js',
     '/color-palettes.js',
     '/controls-config.js',

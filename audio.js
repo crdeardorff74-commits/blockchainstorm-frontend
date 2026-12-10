@@ -313,7 +313,9 @@ let ALBUM_PLAYLIST_ORDER = [];
 
 function _rowToSong(row) {
     return { id: row.key, name: row.label, file: MUSIC_BASE_URL + row.filename,
-             instrumental: !!row.instrumental };
+             instrumental: !!row.instrumental,
+             // 2 = timed lyrics: the now-playing box shows the sung line (lyrics-line.js).
+             lyrics: row.lyrics | 0 };
 }
 
 function loadSongsFromData(data) {
@@ -378,7 +380,8 @@ function loadSongsFromData(data) {
                         label:        twin.label,
                         filename:     twin.filename,
                         position:     r.position,
-                        instrumental: !!twin.instrumental
+                        instrumental: !!twin.instrumental,
+                        lyrics:       twin.lyrics | 0
                     });
                 }
                 continue;
@@ -641,7 +644,8 @@ function getCurrentSongInfo() {
         name: displayName,
         duration: audio.duration || 0,
         currentTime: audio.currentTime || 0,
-        file: song.file
+        file: song.file,
+        lyrics: song.lyrics | 0
     };
 }
 
