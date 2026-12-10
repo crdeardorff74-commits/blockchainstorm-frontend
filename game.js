@@ -1709,12 +1709,24 @@ function createVolumeControls() {
     const sfxMuteBtn = document.getElementById('sfxMuteBtn');
     const musicVolumeDisplay = document.getElementById('musicVolumeDisplay');
     const sfxVolumeDisplay = document.getElementById('sfxVolumeDisplay');
+
+    // The music button shows muted when Music is None too (Ryan, 2026-12-10:
+    // after the now-playing x it still showed the speaker). Clicking it then
+    // turns music back on, to the last choice that wasn't None.
+    let lastMusicChoice = (musicSelect && musicSelect.value !== 'none') ? musicSelect.value : 'game_playlist';
+    const musicIsOff = () => isMusicMuted() || !!(musicSelect && musicSelect.value === 'none');
+    if (musicSelect) {
+        musicSelect.addEventListener('change', () => {
+            if (musicSelect.value !== 'none') lastMusicChoice = musicSelect.value;
+            updateMuteButtonIcon(musicMuteBtn, musicIsOff());
+        });
+    }
     
     musicVolumeSlider.addEventListener('input', (e) => {
         const volume = e.target.value / 100;
         setMusicVolume(volume);
         musicVolumeDisplay.textContent = `${e.target.value}%`;
-        updateMuteButtonIcon(musicMuteBtn, isMusicMuted());
+        updateMuteButtonIcon(musicMuteBtn, musicIsOff());
     });
     
     sfxVolumeSlider.addEventListener('input', (e) => {
@@ -1725,8 +1737,14 @@ function createVolumeControls() {
     });
     
     musicMuteBtn.addEventListener('click', () => {
-        toggleMusicMute();
-        updateMuteButtonIcon(musicMuteBtn, isMusicMuted());
+        if (musicSelect && musicSelect.value === 'none') {
+            if (isMusicMuted()) toggleMusicMute();
+            musicSelect.value = lastMusicChoice;
+            musicSelect.dispatchEvent(new Event('change'));   // starts the music, persists the choice
+        } else {
+            toggleMusicMute();
+        }
+        updateMuteButtonIcon(musicMuteBtn, musicIsOff());
     });
     
     sfxMuteBtn.addEventListener('click', () => {
@@ -1735,7 +1753,7 @@ function createVolumeControls() {
     });
     
     // Set initial mute button states
-    updateMuteButtonIcon(musicMuteBtn, isMusicMuted());
+    updateMuteButtonIcon(musicMuteBtn, musicIsOff());
     updateMuteButtonIcon(sfxMuteBtn, isSfxMuted());
 }
 
@@ -14569,6 +14587,10 @@ if (startOverlay) {
             const savedMusic = localStorage.getItem('tantro_setting_musicSelect');
             if (savedMusic && Array.from(musicSelect.options).some(o => o.value === savedMusic)) {
                 musicSelect.value = savedMusic;
+                // No change event here (it would start the music), so the
+                // volume panel's music button is updated by hand: muted for None.
+                updateMuteButtonIcon(document.getElementById('musicMuteBtn'),
+                    isMusicMuted() || musicSelect.value === 'none');
             }
         } catch (e) { /* private mode */ }
         const persistMusicChoice = () => {
