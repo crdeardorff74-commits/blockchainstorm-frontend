@@ -4822,12 +4822,15 @@ html.is-crazygames .soundtrack-link.cg-only { display: flex !important; }
 }
 
 /* Subtle x in the now-playing box's top-right corner: music off
-   (Settings > Music > None). #songInfo is positioned for it. */
-#songInfo { position: relative; }
+   (Settings > Music > None). #songInfo is positioned for it; :where()
+   keeps that at zero specificity so the portrait layout's
+   position: fixed (the corner toast) still wins. */
+:where(#songInfo) { position: relative; }
 #songInfo #songCloseBtn {
     position: absolute;
     top: 0.2vh;
     right: 0.4vh;
+    margin: 0;              /* the global button rule adds margin-top: 20px */
     padding: 0 0.3vh;
     background: none;
     border: none;
